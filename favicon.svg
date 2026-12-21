@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Chamfered dark badge matching the app's angular aesthetic -->
+  <polygon points="10,1 63,1 63,54 54,63 1,63 1,10" fill="#0f1117" stroke="#2a3040" stroke-width="2"/>
+  <!-- Bold Hitster-inspired concentric arcs -->
+  <g fill="none" stroke-linecap="butt">
+    <circle cx="32" cy="32" r="23" stroke="#e94584" stroke-width="3.6" stroke-dasharray="44 100" stroke-dashoffset="10"/>
+    <circle cx="32" cy="32" r="23" stroke="#38bdf8" stroke-width="3.6" stroke-dasharray="42 102" stroke-dashoffset="-48"/>
+    <circle cx="32" cy="32" r="23" stroke="#a855f7" stroke-width="3.6" stroke-dasharray="30 114" stroke-dashoffset="-104"/>
+    <circle cx="32" cy="32" r="16.5" stroke="#facc15" stroke-width="3.2" stroke-dasharray="38 66" stroke-dashoffset="-12"/>
+    <circle cx="32" cy="32" r="16.5" stroke="#fb923c" stroke-width="3.2" stroke-dasharray="36 68" stroke-dashoffset="-64"/>
+  </g>
+  <!-- Center Eurovision heart -->
+  <path d="M32 42.5 C32 42.5 21 35.4 21 28.5 C21 24.5 24.1 21.8 27.6 21.8 C29.8 21.8 31.3 23.1 32 24.6 C32.7 23.1 34.2 21.8 36.4 21.8 C39.9 21.8 43 24.5 43 28.5 C43 35.4 32 42.5 32 42.5 Z" fill="#f3f5f8"/>
+</svg>
