@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Eurovision Hitster Scanner</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #181c26;
+    --border: #2a3040;
+    --text: #f3f5f8;
+    --muted: #9aa3b2;
+    --accent: #e94584;
+    --accent2: #1db954;
+    --danger: #e55353;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none;
+  }
+  .app {
+    max-width: 480px; margin: 0 auto; min-height: 100dvh;
+    display: flex; flex-direction: column; padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.04em; }
+  .brand svg { width: 26px; height: 26px; fill: var(--accent); }
+  .icon-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer;
+  }
+  .icon-btn:active { opacity: 0.7; }
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px; margin-bottom: 14px;
+  }
+  .hidden { display: none !important; }
+  h2 { margin: 0 0 10px; font-size: 17px; }
+  p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  ol { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  li { margin-bottom: 6px; }
+  code {
+    background: #10131a; border: 1px solid var(--border); border-radius: 6px;
+    padding: 2px 6px; font-size: 12px; color: var(--text); word-break: break-all;
+  }
+  .row { display: flex; gap: 8px; align-items: center; }
+  input[type="text"], select {
+    width: 100%; background: #10131a; border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 12px 14px; font-size: 15px; outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  .btn {
+    width: 100%; border: none; border-radius: 14px; padding: 15px 18px;
+    font-size: 16px; font-weight: 700; cursor: pointer; color: #fff;
+    background: var(--accent); transition: transform 0.08s ease, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-spotify { background: var(--accent2); color: #08180d; }
+  .btn-secondary { background: #252b3b; color: var(--text); }
+  .btn-small { width: auto; padding: 10px 14px; font-size: 14px; border-radius: 10px; flex-shrink: 0; }
+
+  .device-bar {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 14px;
+  }
+  .device-bar select { flex: 1; padding: 10px 12px; font-size: 14px; }
+
+  .stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 18px;
+  }
+
+  /* Hitster rings emblem */
+  .emblem {
+    position: relative; width: 220px; height: 220px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .emblem svg { width: 100%; height: 100%; }
+  .emblem.playing .rings { animation: spin 16s linear infinite; transform-origin: 50% 50%; }
+  .emblem.playing .heart-center { animation: pulse 1.2s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+  /* Camera viewfinder */
+  .scanner-wrap {
+    position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1;
+    border-radius: 20px; overflow: hidden; background: #000; border: 2px solid var(--border);
+  }
+  #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reticle {
+    position: absolute; inset: 16%; pointer-events: none;
+    border: 2px solid rgba(255,255,255,0.65); border-radius: 14px;
+    box-shadow: 0 0 0 999px rgba(0,0,0,0.45);
+  }
+
+  .controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; width: 100%; max-width: 340px; }
+  .status {
+    min-height: 22px; font-size: 14px; color: var(--muted); padding: 0 8px;
+  }
+  .status.error { color: var(--danger); }
+  .tip { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span>EUROVISION HITSTER</span>
+    </div>
+    <button id="logoutBtn" class="icon-btn hidden">Disconnect</button>
+  </header>
+
+  <!-- SETUP / LOGIN VIEW -->
+  <section id="setupView" class="panel">
+    <h2>Connect Spotify Premium</h2>
+    <p>One-time setup (2 minutes) so this page can control Spotify blindly without revealing any song info:</p>
+    <ol>
+      <li>Open <code>developer.spotify.com/dashboard</code> and create an app (tick <strong>Web API</strong>).</li>
+      <li>Add this exact <strong>Redirect URI</strong> to the app settings:<br>
+        <div class="row" style="margin-top:6px;">
+          <code id="redirectUriText" style="flex:1; padding:8px;"></code>
+          <button id="copyUriBtn" class="btn btn-secondary btn-small" type="button">Copy</button>
+        </div>
+      </li>
+      <li>Paste your app's <strong>Client ID</strong> below and connect.</li>
+    </ol>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input id="clientIdInput" type="text" placeholder="Spotify Client ID (32 characters)" autocomplete="off" spellcheck="false">
+      <button id="connectBtn" class="btn btn-spotify" type="button">Connect Spotify</button>
+    </div>
+    <div id="setupError" class="status error" style="margin-top:10px;"></div>
+    <p class="tip">Tip: For zero lock-screen spoilers, play audio on a speaker, laptop, or second face-down phone with Spotify open, and use this phone purely as the scanner.</p>
+  </section>
+
+  <!-- MAIN GAME VIEW -->
+  <section id="gameView" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+    <div class="device-bar">
+      <select id="deviceSelect" aria-label="Playback device">
+        <option value="">Loading devices...</option>
+      </select>
+      <button id="refreshDevicesBtn" class="btn btn-secondary btn-small" type="button">Refresh</button>
+    </div>
+
+    <div class="stage">
+      <!-- Idle / Playing Emblem -->
+      <div id="emblemWrap" class="emblem">
+        <svg viewBox="0 0 200 200">
+          <g class="rings" fill="none" stroke-width="3.2" stroke-linecap="butt">
+            <circle cx="100" cy="100" r="90" stroke="#e94584" stroke-dasharray="150 38 140 42 120 75" />
+            <circle cx="100" cy="100" r="81" stroke="#38bdf8" stroke-dasharray="210 45 200 54" />
+            <circle cx="100" cy="100" r="72" stroke="#facc15" stroke-dasharray="145 32 105 38 95 37" />
+            <circle cx="100" cy="100" r="63" stroke="#a855f7" stroke-dasharray="130 35 150 80" />
+            <circle cx="100" cy="100" r="54" stroke="#fb923c" stroke-dasharray="135 40 120 44" />
+          </g>
+          <g class="heart-center">
+            <path d="M100 120 C100 120 75 104 75 88 C75 79 82 73 90 73 C95 73 98.5 76 100 79.5 C101.5 76 105 73 110 73 C118 73 125 79 125 88 C125 104 100 120 100 120 Z" fill="#f3f5f8"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Camera Viewfinder -->
+      <div id="scannerWrap" class="scanner-wrap hidden">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="reticle"></div>
+      </div>
+
+      <div id="statusText" class="status">Ready to scan a card</div>
+
+      <!-- Playback Controls (shown once a card is scanned) -->
+      <div id="playbackControls" class="controls hidden">
+        <button id="restartBtn" class="btn btn-secondary" type="button">0:00</button>
+        <button id="playPauseBtn" class="btn btn-spotify" type="button">Pause</button>
+        <button id="skipFwdBtn" class="btn btn-secondary" type="button">+15s</button>
+      </div>
+
+      <!-- Primary Action Button -->
+      <div style="width:100%; max-width:340px; display:flex; flex-direction:column; gap:10px;">
+        <button id="scanBtn" class="btn" type="button">Scan Card</button>
+        <button id="cancelScanBtn" class="btn btn-secondary hidden" type="button">Cancel</button>
+        <button id="retryPlayBtn" class="btn btn-secondary hidden" type="button">Retry Play on Selected Device</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<canvas id="scanCanvas" class="hidden"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(() => {
+  const SCOPES = 'user-modify-playback-state user-read-playback-state';
+  const REDIRECT_URI = window.location.origin + window.location.pathname;
+  const STORE = {
+    clientId: 'eh_client_id',
+    verifier: 'eh_pkce_verifier',
+    accessToken: 'eh_access_token',
+    refreshToken: 'eh_refresh_token',
+    expiresAt: 'eh_expires_at',
+    deviceId: 'eh_device_id'
+  };
+
+  // DOM refs
+  const $ = id => document.getElementById(id);
+  const setupView = $('setupView');
+  const gameView = $('gameView');
+  const logoutBtn = $('logoutBtn');
+  const redirectUriText = $('redirectUriText');
+  const copyUriBtn = $('copyUriBtn');
+  const clientIdInput = $('clientIdInput');
+  const connectBtn = $('connectBtn');
+  const setupError = $('setupError');
+  const deviceSelect = $('deviceSelect');
+  const refreshDevicesBtn = $('refreshDevicesBtn');
+  const emblemWrap = $('emblemWrap');
+  const scannerWrap = $('scannerWrap');
+  const video = $('video');
+  const scanCanvas = $('scanCanvas');
+  const statusText = $('statusText');
+  const playbackControls = $('playbackControls');
+  const restartBtn = $('restartBtn');
+  const playPauseBtn = $('playPauseBtn');
+  const skipFwdBtn = $('skipFwdBtn');
+  const scanBtn = $('scanBtn');
+  const cancelScanBtn = $('cancelScanBtn');
+  const retryPlayBtn = $('retryPlayBtn');
+
+  let mediaStream = null;
+  let scanTimer = null;
+  let barcodeDetector = null;
+  let isPlaying = false;
+  let currentTrackUri = null;
+  let currentPositionMs = 0;
+  let positionAnchorTime = 0;
+
+  if ('BarcodeDetector' in window) {
+    try { barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (_) {}
+  }
+
+  // --- PKCE helpers ---
+  function randomString(len) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+    const bytes = new Uint8Array(len);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => chars[b % chars.length]).join('');
+  }
+
+  async function sha256Base64Url(str) {
+    const data = new TextEncoder().encode(str);
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    return btoa(String.fromCharCode(...new Uint8Array(hash)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function extractTrackUri(raw) {
+    if (!raw) return null;
+    const text = String(raw).trim();
+    const urlMatch = text.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/i);
+    if (urlMatch) return 'spotify:track:' + urlMatch[1];
+    const uriMatch = text.match(/^spotify:track:([A-Za-z0-9]{22})$/i);
+    if (uriMatch) return 'spotify:track:' + uriMatch[1];
+    return null;
+  }
+
+  function setStatus(msg, isError = false) {
+    statusText.textContent = msg;
+    statusText.classList.toggle('error', isError);
+  }
+
+  function setPlayingUi(playing) {
+    isPlaying = playing;
+    emblemWrap.classList.toggle('playing', playing);
+    playPauseBtn.textContent = playing ? 'Pause' : 'Play';
+    if (playing) {
+      positionAnchorTime = Date.now();
+    } else if (positionAnchorTime) {
+      currentPositionMs += Date.now() - positionAnchorTime;
+      positionAnchorTime = 0;
+    }
+  }
+
+  function estimatedPositionMs() {
+    if (isPlaying && positionAnchorTime) {
+      return currentPositionMs + (Date.now() - positionAnchorTime);
+    }
+    return currentPositionMs;
+  }
+
+  // --- Auth ---
+  async function startAuth() {
+    const clientId = clientIdInput.value.trim();
+    if (!/^[A-Za-z0-9]{20,64}$/.test(clientId)) {
+      setupError.textContent = 'Please enter a valid Spotify Client ID.';
+      return;
+    }
+    setupError.textContent = '';
+    localStorage.setItem(STORE.clientId, clientId);
+
+    const verifier = randomString(64);
+    localStorage.setItem(STORE.verifier, verifier);
+    const challenge = await sha256Base64Url(verifier);
+
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: clientId,
+      scope: SCOPES,
+      redirect_uri: REDIRECT_URI,
+      code_challenge_method: 'S256',
+      code_challenge: challenge
+    });
+    window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
+  }
+
+  async function exchangeCode(code) {
+    const clientId = localStorage.getItem(STORE.clientId);
+    const verifier = localStorage.getItem(STORE.verifier);
+    if (!clientId || !verifier) throw new Error('Missing PKCE session; please connect again.');
+
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: REDIRECT_URI,
+        client_id: clientId,
+        code_verifier: verifier
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error_description || data.error || 'Token exchange failed');
+    saveTokens(data);
+  }
+
+  async function refreshAccessToken() {
+    const clientId = localStorage.getItem(STORE.clientId);
+    const refreshToken = localStorage.getItem(STORE.refreshToken);
+    if (!clientId || !refreshToken) return false;
+
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+        client_id: clientId
+      })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    saveTokens(data);
+    return true;
+  }
+
+  function saveTokens(data) {
+    localStorage.setItem(STORE.accessToken, data.access_token);
+    if (data.refresh_token) localStorage.setItem(STORE.refreshToken, data.refresh_token);
+    const expiresAt = Date.now() + ((data.expires_in || 3600) - 60) * 1000;
+    localStorage.setItem(STORE.expiresAt, String(expiresAt));
+  }
+
+  function clearSession() {
+    stopScanner();
+    [STORE.accessToken, STORE.refreshToken, STORE.expiresAt, STORE.verifier].forEach(k => localStorage.removeItem(k));
+    currentTrackUri = null;
+    setPlayingUi(false);
+    showSetup();
+  }
+
+  async function getValidToken() {
+    const token = localStorage.getItem(STORE.accessToken);
+    const exp = Number(localStorage.getItem(STORE.expiresAt) || 0);
+    if (token && Date.now() < exp) return token;
+    const refreshed = await refreshAccessToken();
+    return refreshed ? localStorage.getItem(STORE.accessToken) : null;
+  }
+
+  async function spotifyFetch(path, options = {}, retried = false) {
+    const token = await getValidToken();
+    if (!token) {
+      clearSession();
+      throw new Error('Session expired. Please reconnect Spotify.');
+    }
+    const res = await fetch('https://api.spotify.com/v1' + path, {
+      ...options,
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {})
+      }
+    });
+    if (res.status === 401 && !retried) {
+      const ok = await refreshAccessToken();
+      if (ok) return spotifyFetch(path, options, true);
+      clearSession();
+      throw new Error('Session expired. Please reconnect Spotify.');
+    }
+    return res;
+  }
+
+  // --- Devices & Playback ---
+  async function loadDevices() {
+    try {
+      const res = await spotifyFetch('/me/player/devices');
+      if (!res.ok) throw new Error('Failed to load devices');
+      const data = await res.json();
+      const devices = data.devices || [];
+      const savedId = localStorage.getItem(STORE.deviceId);
+
+      deviceSelect.innerHTML = '';
+      if (devices.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No Spotify device active — open Spotify first';
+        deviceSelect.appendChild(opt);
+        return [];
+      }
+
+      let chosen = devices.find(d => d.id === savedId) || devices.find(d => d.is_active) || devices[0];
+      for (const d of devices) {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = (d.is_active ? '● ' : '') + d.name + ' (' + d.type + ')';
+        if (chosen && d.id === chosen.id) opt.selected = true;
+        deviceSelect.appendChild(opt);
+      }
+      if (chosen) localStorage.setItem(STORE.deviceId, chosen.id);
+      return devices;
+    } catch (err) {
+      setStatus(err.message, true);
+      return [];
+    }
+  }
+
+  async function playTrack(trackUri, positionMs = 0) {
+    currentTrackUri = trackUri;
+    retryPlayBtn.classList.add('hidden');
+    setStatus('Starting track...');
+
+    let deviceId = deviceSelect.value;
+    if (!deviceId) {
+      const devices = await loadDevices();
+      deviceId = devices[0]?.id || '';
+    }
+    const qs = deviceId ? '?device_id=' + encodeURIComponent(deviceId) : '';
+    let res = await spotifyFetch('/me/player/play' + qs, {
+      method: 'PUT',
+      body: JSON.stringify({ uris: [trackUri], position_ms: positionMs })
+    });
+
+    // If stale/inactive device, refresh list once and retry on first available device
+    if (res.status === 404) {
+      const devices = await loadDevices();
+      if (devices.length > 0) {
+        const fallbackId = (devices.find(d => d.is_active) || devices[0]).id;
+        deviceSelect.value = fallbackId;
+        localStorage.setItem(STORE.deviceId, fallbackId);
+        res = await spotifyFetch('/me/player/play?device_id=' + encodeURIComponent(fallbackId), {
+          method: 'PUT',
+          body: JSON.stringify({ uris: [trackUri], position_ms: positionMs })
+        });
+      }
+    }
+
+    if (res.status === 204 || res.ok) {
+      currentPositionMs = positionMs;
+      playbackControls.classList.remove('hidden');
+      setPlayingUi(true);
+      setStatus('Playing — guess the year!');
+      scanBtn.textContent = 'Scan Next Card';
+      return;
+    }
+
+    let detail = 'Could not start playback.';
+    try {
+      const errData = await res.json();
+      if (res.status === 404) detail = 'No active Spotify device. Open Spotify on your speaker/phone, tap Refresh, then Retry.';
+      else if (res.status === 403) detail = 'Playback blocked (Spotify Premium required, or device restricted).';
+      else if (errData?.error?.message) detail = errData.error.message;
+    } catch (_) {}
+    setPlayingUi(false);
+    setStatus(detail, true);
+    retryPlayBtn.classList.remove('hidden');
+  }
+
+  async function pausePlayback(silent = false) {
+    try {
+      const deviceId = deviceSelect.value;
+      const qs = deviceId ? '?device_id=' + encodeURIComponent(deviceId) : '';
+      await spotifyFetch('/me/player/pause' + qs, { method: 'PUT' });
+      setPlayingUi(false);
+      if (!silent) setStatus('Paused');
+    } catch (err) {
+      if (!silent) setStatus(err.message, true);
+    }
+  }
+
+  async function resumePlayback() {
+    if (!currentTrackUri) return;
+    const deviceId = deviceSelect.value;
+    const qs = deviceId ? '?device_id=' + encodeURIComponent(deviceId) : '';
+    const res = await spotifyFetch('/me/player/play' + qs, { method: 'PUT' });
+    if (res.status === 204 || res.ok) {
+      setPlayingUi(true);
+      setStatus('Playing — guess the year!');
+    } else {
+      await playTrack(currentTrackUri, Math.max(0, Math.floor(estimatedPositionMs())));
+    }
+  }
+
+  // --- QR Scanner ---
+  async function startScanner() {
+    if (isPlaying) pausePlayback(true);
+    retryPlayBtn.classList.add('hidden');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('Camera requires HTTPS (host on GitHub Pages or Netlify).', true);
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      video.srcObject = mediaStream;
+      await video.play();
+
+      emblemWrap.classList.add('hidden');
+      playbackControls.classList.add('hidden');
+      scannerWrap.classList.remove('hidden');
+      scanBtn.classList.add('hidden');
+      cancelScanBtn.classList.remove('hidden');
+      setStatus('Point camera at the card QR code');
+
+      const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      let busy = false;
+
+      scanTimer = setInterval(async () => {
+        if (busy || video.readyState < 2 || !video.videoWidth) return;
+        busy = true;
+        try {
+          let decoded = null;
+          if (barcodeDetector) {
+            const codes = await barcodeDetector.detect(video);
+            if (codes.length > 0) decoded = codes[0].rawValue;
+          }
+          if (!decoded && typeof jsQR === 'function') {
+            // Crop center square for fast, sharp decoding on iOS Safari
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const side = Math.min(vw, vh);
+            const target = Math.min(side, 640);
+            if (scanCanvas.width !== target || scanCanvas.height !== target) {
+              scanCanvas.width = target;
+              scanCanvas.height = target;
+            }
+            ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, target, target);
+            const imgData = ctx.getImageData(0, 0, target, target);
+            const hit = jsQR(imgData.data, target, target, { inversionAttempts: 'attemptBoth' });
+            if (hit) decoded = hit.data;
+          }
+
+          if (decoded) {
+            const trackUri = extractTrackUri(decoded);
+            if (trackUri) {
+              if (navigator.vibrate) navigator.vibrate(60);
+              stopScanner();
+              await playTrack(trackUri, 0);
+            } else {
+              setStatus('Not a Spotify track QR code — keep scanning', true);
+            }
+          }
+        } catch (_) {
+          // Ignore single-frame decode errors
+        } finally {
+          busy = false;
+        }
+      }, 120);
+    } catch (err) {
+      stopScanner();
+      setStatus('Camera permission denied or unavailable: ' + err.message, true);
+    }
+  }
+
+  function stopScanner() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    video.srcObject = null;
+    scannerWrap.classList.add('hidden');
+    cancelScanBtn.classList.add('hidden');
+    emblemWrap.classList.remove('hidden');
+    scanBtn.classList.remove('hidden');
+    if (currentTrackUri) playbackControls.classList.remove('hidden');
+  }
+
+  // --- Views & Init ---
+  function showSetup() {
+    setupView.classList.remove('hidden');
+    gameView.classList.add('hidden');
+    logoutBtn.classList.add('hidden');
+    redirectUriText.textContent = REDIRECT_URI;
+    const saved = localStorage.getItem(STORE.clientId) || new URLSearchParams(window.location.search).get('client_id') || '';
+    if (saved) clientIdInput.value = saved;
+  }
+
+  async function showGame() {
+    setupView.classList.add('hidden');
+    gameView.classList.remove('hidden');
+    logoutBtn.classList.remove('hidden');
+    setStatus('Ready to scan a card');
+    await loadDevices();
+  }
+
+  // Wire events
+  copyUriBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(REDIRECT_URI);
+      copyUriBtn.textContent = 'Copied!';
+      setTimeout(() => { copyUriBtn.textContent = 'Copy'; }, 1500);
+    } catch (_) {}
+  });
+  connectBtn.addEventListener('click', startAuth);
+  logoutBtn.addEventListener('click', clearSession);
+  refreshDevicesBtn.addEventListener('click', loadDevices);
+  deviceSelect.addEventListener('change', () => {
+    if (deviceSelect.value) localStorage.setItem(STORE.deviceId, deviceSelect.value);
+  });
+  scanBtn.addEventListener('click', startScanner);
+  cancelScanBtn.addEventListener('click', () => {
+    stopScanner();
+    setStatus(currentTrackUri ? (isPlaying ? 'Playing — guess the year!' : 'Paused') : 'Ready to scan a card');
+  });
+  retryPlayBtn.addEventListener('click', () => {
+    if (currentTrackUri) playTrack(currentTrackUri, 0);
+  });
+  playPauseBtn.addEventListener('click', () => {
+    if (isPlaying) pausePlayback(false);
+    else resumePlayback();
+  });
+  restartBtn.addEventListener('click', () => {
+    if (currentTrackUri) playTrack(currentTrackUri, 0);
+  });
+  skipFwdBtn.addEventListener('click', () => {
+    if (currentTrackUri) playTrack(currentTrackUri, Math.floor(estimatedPositionMs()) + 15000);
+  });
+
+  // Boot
+  (async () => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const authErr = params.get('error');
+
+    if (authErr) {
+      window.history.replaceState({}, '', REDIRECT_URI);
+      showSetup();
+      setupError.textContent = 'Spotify login cancelled or failed: ' + authErr;
+      return;
+    }
+
+    if (code) {
+      window.history.replaceState({}, '', REDIRECT_URI);
+      try {
+        await exchangeCode(code);
+        await showGame();
+      } catch (err) {
+        showSetup();
+        setupError.textContent = err.message;
+      }
+      return;
+    }
+
+    const token = await getValidToken();
+    if (token) await showGame();
+    else showSetup();
+  })();
+})();
+</script>
+</body>
+</html>
