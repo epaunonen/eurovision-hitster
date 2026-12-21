@@ -4,91 +4,61 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eurovision Hitster">
 <meta name="theme-color" content="#0f1117">
 <title>Eurovision Hitster Scanner</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
   :root {
+    color-scheme: dark;
     --bg: #0f1117;
-    --card: #181c26;
-    --card-deep: #10131a;
-    --border: #2a3040;
-    --border-strong: #3c455c;
+    --card: #161a24;
+    --card-deep: #0c0f15;
+    --border: #2a3142;
+    --border-strong: #3e475e;
     --text: #f3f5f8;
     --muted: #9aa3b2;
     --accent: #e94584;
+    --accent-cyan: #38bdf8;
     --accent2: #1db954;
     --danger: #e55353;
-    --cut-xs: 5px;
-    --cut-sm: 7px;
-    --cut-md: 10px;
-    --cut-lg: 14px;
+    --radius: 2px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   button, input, select { font-family: inherit; }
-  html, body {
-    margin: 0; padding: 0; height: 100%;
-    background: radial-gradient(circle at 50% 24%, #171c2b 0%, var(--bg) 62%);
-    background-attachment: fixed;
+  html {
+    margin: 0; padding: 0;
+    min-height: 100%;
+    background-color: var(--bg);
+    overscroll-behavior: none;
+  }
+  body {
+    margin: 0; padding: 0;
+    min-height: 100dvh;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 50% 24%, #171d2e 0%, var(--bg) 65%);
+    background-repeat: no-repeat;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overscroll-behavior: none;
   }
   .app {
     max-width: 480px; margin: 0 auto; min-height: 100dvh;
-    display: flex; flex-direction: column; padding: 16px;
+    display: flex; flex-direction: column;
+    padding: 16px 20px 16px 16px;
     padding-top: max(16px, env(safe-area-inset-top));
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
-
-  /* Chamfered 1px bordered surface (45° beveled opposite corners) */
-  .chamfer-box {
-    position: relative;
-    isolation: isolate;
-    background: transparent;
-    border: none;
-    --cut: var(--cut-lg);
-    --chamfer-fill: var(--card);
-    --chamfer-stroke: var(--border);
-  }
-  .chamfer-box::before,
-  .chamfer-box::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    transition: background 0.15s ease;
-  }
-  .chamfer-box::before {
-    inset: 0;
-    background: var(--chamfer-stroke);
-    clip-path: polygon(
-      var(--cut) 0,
-      100% 0,
-      100% calc(100% - var(--cut)),
-      calc(100% - var(--cut)) 100%,
-      0 100%,
-      0 var(--cut)
-    );
-  }
-  .chamfer-box::after {
-    inset: 1px;
-    background: var(--chamfer-fill);
-    clip-path: polygon(
-      calc(var(--cut) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--cut) + 0.6px),
-      calc(100% - var(--cut) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--cut) - 0.6px)
-    );
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
   }
 
   header {
     display: flex; align-items: center; justify-content: space-between;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .brand {
     display: flex; align-items: center; gap: 10px;
@@ -98,29 +68,41 @@
   .brand svg { width: 24px; height: 24px; fill: var(--accent); flex-shrink: 0; }
   .icon-btn {
     display: inline-flex; align-items: center; gap: 7px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     color: var(--text);
-    padding: 9px 13px; font-size: 12px; font-weight: 700;
+    padding: 8px 12px; font-size: 12px; font-weight: 700;
     letter-spacing: 0.06em; text-transform: uppercase;
     cursor: pointer; flex-shrink: 0;
-    --cut: var(--cut-sm);
-    --chamfer-fill: var(--card);
-    --chamfer-stroke: var(--border);
-    transition: transform 0.08s ease, color 0.15s ease;
+    box-shadow: 3px 3px 0 rgba(233, 69, 132, 0.7), 3px 3px 10px rgba(233, 69, 132, 0.22);
+    transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.15s ease;
   }
   .icon-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; }
-  .icon-btn:hover { --chamfer-stroke: var(--border-strong); }
-  .icon-btn:active { transform: translateY(1px); }
+  .icon-btn:hover {
+    border-color: var(--accent);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(233, 69, 132, 0.85), 4px 4px 12px rgba(233, 69, 132, 0.3);
+  }
+  .icon-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 rgba(233, 69, 132, 0.7);
+  }
 
   .panel {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     padding: 20px 18px 18px;
-    margin-bottom: 14px;
-    --cut: var(--cut-lg);
+    margin-bottom: 18px;
+    box-shadow: 5px 5px 0 rgba(233, 69, 132, 0.55), 5px 5px 18px rgba(233, 69, 132, 0.18);
   }
   .panel-accent {
     position: absolute;
-    top: 1px; left: calc(var(--cut-lg) + 2px); right: 1px;
+    top: 0; left: 0; right: 0;
     height: 2px;
-    background: linear-gradient(90deg, var(--accent) 0%, #a855f7 52%, #38bdf8 100%);
+    background: linear-gradient(90deg, var(--accent) 0%, #a855f7 52%, var(--accent-cyan) 100%);
     pointer-events: none;
   }
 
@@ -133,31 +115,31 @@
   ol { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
   li { margin-bottom: 6px; }
   code {
-    background: var(--card-deep); border: 1px solid var(--border); border-radius: 2px;
+    background: var(--card-deep); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 2px 6px; font-size: 12px; color: var(--text); word-break: break-all;
   }
-  .row { display: flex; gap: 8px; align-items: center; }
+  .row { display: flex; gap: 10px; align-items: center; }
 
-  /* Chamfered inputs & selects */
-  .field {
-    display: flex; align-items: center; width: 100%;
-    --cut: var(--cut-sm);
-    --chamfer-fill: var(--card-deep);
-    --chamfer-stroke: var(--border);
-  }
-  .field:focus-within { --chamfer-stroke: var(--accent); }
-  .field input[type="text"],
-  .field select {
+  /* Sharp architectural inputs & selects */
+  input[type="text"],
+  select {
     width: 100%;
-    background: transparent;
-    border: none;
+    background-color: var(--card-deep);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     color: var(--text);
     padding: 12px 14px;
     font-size: 15px;
     outline: none;
-    border-radius: 0;
+    box-shadow: 3px 3px 0 rgba(42, 49, 66, 0.85);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .field select {
+  input[type="text"]:focus,
+  select:focus {
+    border-color: var(--accent-cyan);
+    box-shadow: 3px 3px 0 rgba(56, 189, 248, 0.7), 3px 3px 12px rgba(56, 189, 248, 0.22);
+  }
+  select {
     appearance: none;
     -webkit-appearance: none;
     padding-right: 36px;
@@ -166,111 +148,86 @@
     background-repeat: no-repeat;
     background-position: right 13px center;
   }
-  .field select option { background: var(--card); color: var(--text); }
+  select option { background: var(--card); color: var(--text); }
 
-  /* Chamfered angular buttons */
+  /* Sharp architectural buttons with offset neon shadows */
   .btn {
     position: relative;
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-    width: 100%; border: none; border-radius: 0;
+    width: 100%;
+    border: 1px solid #ff7cb0;
+    border-radius: var(--radius);
     padding: 15px 18px;
     font-size: 15px; font-weight: 800;
     letter-spacing: 0.06em; text-transform: uppercase;
     cursor: pointer; color: #fff;
-    background: linear-gradient(180deg, #f15290 0%, var(--accent) 100%);
-    clip-path: polygon(
-      var(--cut-md) 0,
-      100% 0,
-      100% calc(100% - var(--cut-md)),
-      calc(100% - var(--cut-md)) 100%,
-      0 100%,
-      0 var(--cut-md)
-    );
-    transition: transform 0.08s ease, opacity 0.15s ease, filter 0.15s ease;
+    background: var(--accent);
+    box-shadow: 4px 4px 0 rgba(56, 189, 248, 0.9), 4px 4px 14px rgba(56, 189, 248, 0.3);
+    transition: transform 0.08s ease, box-shadow 0.12s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
   }
-  .btn:hover:not(:disabled) { filter: brightness(1.07); }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 rgba(56, 189, 248, 0.95), 5px 5px 18px rgba(56, 189, 248, 0.38);
+  }
+  .btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 rgba(56, 189, 248, 0.85);
+  }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
   .btn-spotify {
-    background: linear-gradient(180deg, #25cc61 0%, var(--accent2) 100%);
+    background: var(--accent2);
+    border-color: #6ee79c;
     color: #06170c;
+    box-shadow: 4px 4px 0 rgba(74, 222, 128, 0.55), 4px 4px 14px rgba(29, 185, 84, 0.3);
   }
+  .btn-spotify:hover:not(:disabled) {
+    box-shadow: 5px 5px 0 rgba(74, 222, 128, 0.7), 5px 5px 18px rgba(29, 185, 84, 0.4);
+  }
+  .btn-spotify:active:not(:disabled) {
+    box-shadow: 1px 1px 0 rgba(74, 222, 128, 0.6);
+  }
+
   .btn-secondary {
-    background: transparent;
+    background: #1a202e;
+    border-color: var(--border-strong);
     color: var(--text);
-    clip-path: none;
-    isolation: isolate;
-    --cut: var(--cut-md);
-    --chamfer-fill: #222838;
-    --chamfer-stroke: var(--border-strong);
-  }
-  .btn-secondary::before,
-  .btn-secondary::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    transition: background 0.15s ease;
-  }
-  .btn-secondary::before {
-    inset: 0;
-    background: var(--chamfer-stroke);
-    clip-path: polygon(
-      var(--cut) 0,
-      100% 0,
-      100% calc(100% - var(--cut)),
-      calc(100% - var(--cut)) 100%,
-      0 100%,
-      0 var(--cut)
-    );
-  }
-  .btn-secondary::after {
-    inset: 1px;
-    background: var(--chamfer-fill);
-    clip-path: polygon(
-      calc(var(--cut) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--cut) + 0.6px),
-      calc(100% - var(--cut) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--cut) - 0.6px)
-    );
+    box-shadow: 3px 3px 0 rgba(56, 189, 248, 0.55), 3px 3px 10px rgba(56, 189, 248, 0.16);
   }
   .btn-secondary:hover:not(:disabled) {
-    filter: none;
-    --chamfer-fill: #2a3145;
-    --chamfer-stroke: #505c7a;
+    background: #20283a;
+    border-color: var(--accent-cyan);
+    box-shadow: 4px 4px 0 rgba(56, 189, 248, 0.72), 4px 4px 12px rgba(56, 189, 248, 0.24);
   }
+  .btn-secondary:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 rgba(56, 189, 248, 0.6);
+  }
+
   .btn-danger {
-    --chamfer-fill: rgba(229, 83, 83, 0.12);
-    --chamfer-stroke: rgba(229, 83, 83, 0.55);
+    background: rgba(229, 83, 83, 0.12);
+    border-color: rgba(229, 83, 83, 0.65);
     color: #ff9a9a;
+    box-shadow: 3px 3px 0 rgba(229, 83, 83, 0.6), 3px 3px 10px rgba(229, 83, 83, 0.22);
   }
   .btn-danger:hover:not(:disabled) {
-    --chamfer-fill: rgba(229, 83, 83, 0.22);
-    --chamfer-stroke: var(--danger);
+    background: rgba(229, 83, 83, 0.2);
+    border-color: var(--danger);
+    box-shadow: 4px 4px 0 rgba(229, 83, 83, 0.78), 4px 4px 14px rgba(229, 83, 83, 0.3);
   }
+  .btn-danger:active:not(:disabled) {
+    box-shadow: 1px 1px 0 rgba(229, 83, 83, 0.65);
+  }
+
   .btn-small {
     width: auto; padding: 10px 14px; font-size: 12px;
-    --cut: var(--cut-sm);
     flex-shrink: 0;
-  }
-  .btn-small:not(.btn-secondary) {
-    clip-path: polygon(
-      var(--cut-sm) 0,
-      100% 0,
-      100% calc(100% - var(--cut-sm)),
-      calc(100% - var(--cut-sm)) 100%,
-      0 100%,
-      0 var(--cut-sm)
-    );
   }
 
   .device-bar {
-    display: flex; gap: 8px; align-items: stretch; margin-bottom: 14px;
+    display: flex; gap: 12px; align-items: stretch; margin-bottom: 16px;
   }
-  .device-bar .field { flex: 1; }
-  .device-bar select { padding: 10px 34px 10px 12px; font-size: 14px; }
+  .device-bar select { flex: 1; padding: 10px 34px 10px 12px; font-size: 14px; }
 
   .stage {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -288,31 +245,14 @@
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 
-  /* Camera viewfinder (chamfered frame + crisp corner brackets) */
+  /* Camera viewfinder (sharp rectangle + offset neon shadow + corner brackets) */
   .scanner-wrap {
     position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1;
-    padding: 1.5px;
-    background: var(--border-strong);
-    clip-path: polygon(
-      var(--cut-lg) 0,
-      100% 0,
-      100% calc(100% - var(--cut-lg)),
-      calc(100% - var(--cut-lg)) 100%,
-      0 100%,
-      0 var(--cut-lg)
-    );
-  }
-  .scanner-inner {
-    position: relative; width: 100%; height: 100%;
-    overflow: hidden; background: #000;
-    clip-path: polygon(
-      calc(var(--cut-lg) - 0.9px) 0,
-      100% 0,
-      100% calc(100% - var(--cut-lg) + 0.9px),
-      calc(100% - var(--cut-lg) + 0.9px) 100%,
-      0 100%,
-      0 calc(var(--cut-lg) - 0.9px)
-    );
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--accent-cyan);
+    box-shadow: 5px 5px 0 rgba(233, 69, 132, 0.72), 5px 5px 18px rgba(233, 69, 132, 0.28);
   }
   #video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .reticle {
@@ -334,7 +274,7 @@
   .controls {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
     max-width: 340px;
   }
@@ -357,6 +297,10 @@
   .play-icon {
     width: 16px; height: 16px; fill: currentColor; flex-shrink: 0;
   }
+  .primary-actions {
+    width: 100%; max-width: 340px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
 
   .status {
     min-height: 22px; font-size: 14px; color: var(--muted); padding: 0 8px;
@@ -367,18 +311,20 @@
   /* Options Modal */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 50;
-    background: rgba(7, 9, 14, 0.78);
+    background: rgba(7, 9, 14, 0.8);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center;
-    padding: 16px;
+    padding: 16px 20px 16px 16px;
   }
   .options-dialog {
+    position: relative;
     width: 100%; max-width: 400px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     padding: 20px 18px 18px;
-    --cut: var(--cut-lg);
-    --chamfer-fill: var(--card);
-    --chamfer-stroke: var(--border-strong);
+    box-shadow: 5px 5px 0 rgba(56, 189, 248, 0.65), 5px 5px 20px rgba(56, 189, 248, 0.22);
   }
   .options-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -387,7 +333,6 @@
   .options-header h2 { margin: 0; }
   .close-btn {
     padding: 6px 10px;
-    --cut: var(--cut-xs);
     font-size: 14px;
     line-height: 1;
   }
@@ -408,7 +353,7 @@
     display: block; font-size: 12px; color: var(--muted); line-height: 1.35;
   }
 
-  /* Angular non-pill toggle switch */
+  /* Sharp architectural toggle switch */
   .switch {
     position: relative; width: 46px; height: 26px; flex-shrink: 0;
   }
@@ -417,52 +362,32 @@
   }
   .switch-track {
     position: absolute; inset: 0;
-    background: var(--border-strong);
-    clip-path: polygon(
-      var(--cut-xs) 0,
-      100% 0,
-      100% calc(100% - var(--cut-xs)),
-      calc(100% - var(--cut-xs)) 100%,
-      0 100%,
-      0 var(--cut-xs)
-    );
-    transition: background 0.16s ease;
-  }
-  .switch-track::before {
-    content: "";
-    position: absolute; inset: 1px;
     background: var(--card-deep);
-    clip-path: polygon(
-      calc(var(--cut-xs) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--cut-xs) + 0.6px),
-      calc(100% - var(--cut-xs) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--cut-xs) - 0.6px)
-    );
-    transition: background 0.16s ease;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: 2px 2px 0 rgba(42, 49, 66, 0.9);
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   }
   .switch-track::after {
     content: "";
-    position: absolute; z-index: 1;
-    top: 4px; left: 4px;
+    position: absolute;
+    top: 3px; left: 3px;
     width: 18px; height: 18px;
+    border-radius: 1px;
     background: var(--muted);
-    clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
     transition: transform 0.16s ease, background 0.16s ease;
   }
   .switch input:checked + .switch-track {
-    background: var(--accent);
-  }
-  .switch input:checked + .switch-track::before {
     background: #2b1626;
+    border-color: var(--accent);
+    box-shadow: 2px 2px 0 rgba(233, 69, 132, 0.75), 0 0 10px rgba(233, 69, 132, 0.35);
   }
   .switch input:checked + .switch-track::after {
     transform: translateX(20px);
     background: var(--accent);
   }
   .switch input:focus-visible + .switch-track {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-cyan);
     outline-offset: 2px;
   }
   .options-footer {
@@ -477,7 +402,7 @@
       <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span>EUROVISION HITSTER</span>
     </div>
-    <button id="optionsBtn" class="icon-btn chamfer-box hidden" type="button" aria-haspopup="dialog" aria-expanded="false">
+    <button id="optionsBtn" class="icon-btn hidden" type="button" aria-haspopup="dialog" aria-expanded="false">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <line x1="3" y1="5" x2="17" y2="5"/>
         <line x1="3" y1="10" x2="17" y2="10"/>
@@ -491,7 +416,7 @@
   </header>
 
   <!-- SETUP / LOGIN VIEW -->
-  <section id="setupView" class="panel chamfer-box">
+  <section id="setupView" class="panel">
     <div class="panel-accent"></div>
     <h2>Connect Spotify Premium</h2>
     <p>One-time setup (2 minutes) so this page can control Spotify blindly without revealing any song info:</p>
@@ -505,10 +430,8 @@
       </li>
       <li>Paste your app's <strong>Client ID</strong> below and connect.</li>
     </ol>
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      <div class="field chamfer-box">
-        <input id="clientIdInput" type="text" placeholder="Spotify Client ID (32 characters)" autocomplete="off" spellcheck="false">
-      </div>
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <input id="clientIdInput" type="text" placeholder="Spotify Client ID (32 characters)" autocomplete="off" spellcheck="false">
       <button id="connectBtn" class="btn btn-spotify" type="button">Connect Spotify</button>
     </div>
     <div id="setupError" class="status error" style="margin-top:10px;"></div>
@@ -518,11 +441,9 @@
   <!-- MAIN GAME VIEW -->
   <section id="gameView" class="hidden" style="flex:1; display:flex; flex-direction:column;">
     <div class="device-bar">
-      <div class="field chamfer-box">
-        <select id="deviceSelect" aria-label="Playback device">
-          <option value="">Loading devices...</option>
-        </select>
-      </div>
+      <select id="deviceSelect" aria-label="Playback device">
+        <option value="">Loading devices...</option>
+      </select>
       <button id="refreshDevicesBtn" class="btn btn-secondary btn-small" type="button">Refresh</button>
     </div>
 
@@ -545,10 +466,8 @@
 
       <!-- Camera Viewfinder -->
       <div id="scannerWrap" class="scanner-wrap hidden">
-        <div class="scanner-inner">
-          <video id="video" playsinline muted autoplay></video>
-          <div class="reticle"></div>
-        </div>
+        <video id="video" playsinline muted autoplay></video>
+        <div class="reticle"></div>
       </div>
 
       <div id="statusText" class="status">Ready to scan a card</div>
@@ -567,7 +486,7 @@
       </div>
 
       <!-- Primary Action Button -->
-      <div style="width:100%; max-width:340px; display:flex; flex-direction:column; gap:10px;">
+      <div class="primary-actions">
         <button id="scanBtn" class="btn" type="button">Scan Card</button>
         <button id="cancelScanBtn" class="btn btn-secondary hidden" type="button">Cancel</button>
         <button id="retryPlayBtn" class="btn btn-secondary hidden" type="button">Retry Play on Selected Device</button>
@@ -578,11 +497,11 @@
 
 <!-- OPTIONS MODAL -->
 <div id="optionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="optionsTitle">
-  <div class="options-dialog chamfer-box">
+  <div class="options-dialog">
     <div class="panel-accent"></div>
     <div class="options-header">
       <h2 id="optionsTitle">Options</h2>
-      <button id="closeOptionsBtn" class="icon-btn chamfer-box close-btn" type="button" aria-label="Close options">✕</button>
+      <button id="closeOptionsBtn" class="icon-btn close-btn" type="button" aria-label="Close options">✕</button>
     </div>
 
     <label class="option-row" for="showSeekToggle">
